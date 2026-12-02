@@ -174,3 +174,95 @@ a:focus-visible {
 .working li { margin-bottom: 0.5rem; overflow-wrap: anywhere; }
 
 [hidden] { display: none !important; }
+
+/* ---- Series/parallel test bench ---- */
+.field label.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.field .check input {
+  display: inline-block;
+  width: auto;
+  max-width: none;
+}
+
+.field input[type="range"] { padding: 0; }
+
+.bench-section { margin-top: 1.5rem; }
+.bench-section h2 { font-size: 1.1rem; margin-bottom: 0.25rem; }
+
+.circuit {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  overflow-x: auto; /* only this box scrolls sideways on a narrow screen, never the page */
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.string-row {
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.string-row:last-child { margin-bottom: 0; }
+
+.string-label {
+  flex: 0 0 4.5rem;
+  align-self: center;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.cell {
+  flex: 0 0 5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  min-height: 3.5rem;
+  padding: 0.35rem;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--text);
+  background: var(--bg);
+  border: 2px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.cell:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+
+/* A selected (shaded) cell has a dashed border and diagonal stripes, plus the word "shaded". */
+.cell[aria-pressed="true"] {
+  border-style: dashed;
+  border-color: var(--link);
+  background-image: repeating-linear-gradient(135deg, var(--card-bg) 0 6px, var(--bg) 6px 12px);
+}
+
+.cell-v { font-weight: 700; }
+.cell-note { font-size: 0.75rem; color: var(--muted); min-height: 1em; }
+
+.rating-danger { color: var(--error); }
+
+.graph-box { margin-top: 0.5rem; }
+.graph-box canvas {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.model-note {
+  margin-top: 1.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.model-note summary { cursor: pointer; font-weight: 600; }
+.model-note summary:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }

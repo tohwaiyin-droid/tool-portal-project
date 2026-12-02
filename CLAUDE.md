@@ -9,7 +9,8 @@
 - `css/styles.css` — shared styles, including the light and dark theme colours
 - `js/theme.js` — shared light/dark theme toggle (loaded by every page)
 - `js/solar-sizing.js` — the sizing calculator's logic (`calculate()` is plain maths, testable in Node)
-- `tools/` — one page per tool (so far `solar-sizing.html`)
+- `js/pv-test-bench.js` — the test bench: the cell model (plain maths, testable in Node) plus the circuit drawing and the I-V graph (a canvas)
+- `tools/` — one page per tool (so far `solar-sizing.html` and `pv-test-bench.html`)
 - `assets/` — images and other static files (not created yet)
 
 Update this section as files are added.
@@ -32,7 +33,9 @@ A portal where students try small web tools about solar power systems.
 1. **Phase 1: the portal plus its first tool.**
    - [x] Portal: homepage, theme toggle, shared styles, and a tool card that opens the tool page and returns via the back link. Styling is simple and neutral; the visual design is still to be chosen.
    - [x] First real tool: the **system sizing calculator** (daily electricity use and sun hours in; number of panels, array size and battery size out), with the working shown and example climates for sun hours. It replaced the placeholder: the homepage card opens `tools/solar-sizing.html`.
-2. **Phase 2: more tools.** Add further solar tools one at a time (ideas: panel output estimator, payback and savings, battery runtime).
+2. **Phase 2: more tools.** Add further solar tools one at a time.
+   - [x] **Series/Parallel & Bypass Diode Test Bench**: choose cells in series and strings in parallel, shade one cell, and see voltages, the hotspot rating, bypass diode status and an I-V graph. A simplified teaching model where every cell is 0.5 V and 0.5 W (1 A).
+   - [ ] Further ideas, not chosen yet: panel output estimator, payback and savings, battery runtime.
 3. **Phase 3: polish.** Improvements based on use, such as tool search and short "how it works" notes. To be decided later.
 
 ## Rules for Claude
