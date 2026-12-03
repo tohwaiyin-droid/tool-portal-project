@@ -17,6 +17,7 @@ var MIN_LIGHT = 0.01;                 // a fully shaded cell still makes 1% of i
 var WARM_AT = P_RATED;                // absorbing this much (W) or more: "Warm"
 var DANGER_AT = 3 * P_RATED;          // absorbing this much (W) or more: "Danger"
 var SWEEP_STEPS = 600;                // points used to draw the I-V curve
+var MAX_SHADED = 3;                   // how many cells can be shaded at once
 
 function lightOf(shade) {
   return Math.max(1 - shade, MIN_LIGHT);
@@ -62,11 +63,20 @@ function stringCurrent(vt, shades, diode) {
   return (lo + hi) / 2;
 }
 
-// The shading of each cell in one string (only the chosen cell is shaded).
+// Is this cell one of the shaded ones? config.shadedCells is a list of { string, index }.
+function isShaded(config, stringIndex, cellIndex) {
+  for (var i = 0; i < config.shadedCells.length; i++) {
+    var s = config.shadedCells[i];
+    if (s.string === stringIndex && s.index === cellIndex) return true;
+  }
+  return false;
+}
+
+// The shading of each cell in one string (every shaded cell gets the same amount).
 function shadesFor(config, stringIndex) {
   var shades = [];
   for (var c = 0; c < config.nSeries; c++) {
-    shades.push(stringIndex === config.shadedString && c === config.shadedIndex ? config.shading : 0);
+    shades.push(isShaded(config, stringIndex, c) ? config.shading : 0);
   }
   return shades;
 }
@@ -135,7 +145,7 @@ function details(config, vt) {
 function analyse(config, mode, fraction) {
   var clean = {
     nSeries: config.nSeries, nParallel: config.nParallel,
-    shadedString: config.shadedString, shadedIndex: config.shadedIndex,
+    shadedCells: config.shadedCells,
     shading: 0, diodes: config.diodes
   };
   var curve = sweep(config);
@@ -149,9 +159,29 @@ function analyse(config, mode, fraction) {
   else vt = Math.min(Math.max(fraction, 0), 1) * voc;
 
   var op = details(config, vt);
-  var s = op.strings[config.shadedString].cells[config.shadedIndex];
-  var isc = I_SC * lightOf(config.shading);
+  var maxCurrent = I_SC * lightOf(config.shading);
   var hotCell = op.strings[op.hottest.string].cells[op.hottest.index];
+
+  // What is happening to each shaded cell, and which one is in the most trouble (lowest voltage).
+  var shadedCells = config.shadedCells.map(function (sc) {
+    var cell = op.strings[sc.string].cells[sc.index];
+    return {
+      string: sc.string, index: sc.index, v: cell.v, absorbed: cell.absorbed,
+      iDiode: cell.iDiode, conducting: cell.iDiode > 1e-6,
+      stringCurrent: op.strings[sc.string].current, maxCurrent: maxCurrent
+    };
+  });
+  var worst = null;
+  shadedCells.forEach(function (c) { if (!worst || c.v < worst.v) worst = c; });
+
+  // Every bypass diode that is conducting, anywhere in the array.
+  var diodeCells = [];
+  var diodeCurrent = 0;
+  op.strings.forEach(function (st, r) {
+    st.cells.forEach(function (cell, c) {
+      if (cell.iDiode > 1e-6) { diodeCells.push({ string: r, index: c, iDiode: cell.iDiode }); diodeCurrent += cell.iDiode; }
+    });
+  });
 
   return {
     config: config,
@@ -160,10 +190,9 @@ function analyse(config, mode, fraction) {
     cleanCurve: cleanCurve,
     op: op,
     lossPct: Math.max(0, (1 - curve.mpp.p / cleanCurve.mpp.p) * 100),
-    shadedCell: {
-      v: s.v, absorbed: s.absorbed, iDiode: s.iDiode, conducting: s.iDiode > 1e-6,
-      stringCurrent: op.strings[config.shadedString].current, maxCurrent: isc
-    },
+    shadedCells: shadedCells,
+    worstShaded: worst,
+    diodes: { cells: diodeCells, current: diodeCurrent },
     hottest: {
       string: op.hottest.string, index: op.hottest.index,
       v: hotCell.v, absorbed: op.hottest.absorbed,
@@ -178,7 +207,8 @@ if (typeof document !== "undefined") {
   document.addEventListener("DOMContentLoaded", function () {
     var $ = function (id) { return document.getElementById(id); };
     var form = $("bench-form");
-    var state = { shadedString: 0, shadedIndex: 1 };
+    // The shaded cells, oldest first. Pressing a cell toggles it; a fourth press replaces the oldest.
+    var state = { shaded: [{ string: 0, index: 1 }] };
     var last = null;
     var gridKey = "";
 
@@ -191,13 +221,18 @@ if (typeof document !== "undefined") {
     function readConfig() {
       var nSeries = Number($("series").value);
       var nParallel = Number($("parallel").value);
-      state.shadedString = Math.min(state.shadedString, nParallel - 1);
-      state.shadedIndex = Math.min(state.shadedIndex, nSeries - 1);
+      // If the grid got smaller, move any shaded cell that no longer exists to the nearest one (no duplicates).
+      var kept = [];
+      state.shaded.forEach(function (s) {
+        var moved = { string: Math.min(s.string, nParallel - 1), index: Math.min(s.index, nSeries - 1) };
+        var duplicate = kept.some(function (k) { return k.string === moved.string && k.index === moved.index; });
+        if (!duplicate) kept.push(moved);
+      });
+      state.shaded = kept;
       return {
         nSeries: nSeries,
         nParallel: nParallel,
-        shadedString: state.shadedString,
-        shadedIndex: state.shadedIndex,
+        shadedCells: state.shaded.slice(),
         shading: Number($("shading").value) / 100,
         diodes: $("diodes").checked
       };
@@ -225,8 +260,16 @@ if (typeof document !== "undefined") {
           button.dataset.index = c;
           button.innerHTML = '<span class="cell-v"></span><span class="cell-note"></span>';
           button.addEventListener("click", function () {
-            state.shadedString = Number(this.dataset.string);
-            state.shadedIndex = Number(this.dataset.index);
+            var string = Number(this.dataset.string);
+            var index = Number(this.dataset.index);
+            var at = -1;
+            state.shaded.forEach(function (s, k) { if (s.string === string && s.index === index) at = k; });
+            if (at >= 0) {
+              state.shaded.splice(at, 1);                       // pressing a shaded cell unshades it
+            } else {
+              state.shaded.push({ string: string, index: index });
+              if (state.shaded.length > MAX_SHADED) state.shaded.shift(); // a fourth press replaces the oldest
+            }
             render();
           });
           row.appendChild(button);
@@ -242,7 +285,7 @@ if (typeof document !== "undefined") {
         var r = Number(button.dataset.string);
         var c = Number(button.dataset.index);
         var cell = res.op.strings[r].cells[c];
-        var selected = r === cfg.shadedString && c === cfg.shadedIndex;
+        var selected = isShaded(cfg, r, c);
         var note = "";
         if (selected) note = cfg.shading > 0 ? "shaded " + Math.round(cfg.shading * 100) + "%" : "selected";
         if (cell.iDiode > 1e-6) note += (note ? ", " : "") + "diode on";
@@ -250,8 +293,9 @@ if (typeof document !== "undefined") {
         button.querySelector(".cell-note").textContent = note;
         button.setAttribute("aria-pressed", selected ? "true" : "false");
         button.setAttribute("aria-label", "String " + (r + 1) + ", cell " + (c + 1) + ": " + volts(cell.v) +
-          (note ? ", " + note : "") + ". Press to shade this cell.");
+          (note ? ", " + note : "") + (selected ? ". Press to unshade this cell." : ". Press to shade this cell."));
       });
+      $("shade-count").textContent = "Shaded cells: " + cfg.shadedCells.length + " of " + MAX_SHADED + ".";
     }
 
     // ----- readouts -----
@@ -291,15 +335,19 @@ if (typeof document !== "undefined") {
         warning.textContent = "";
       }
 
-      var s = res.shadedCell;
+      var d = res.diodes;
       var diode = $("out-diode");
       var diodeNote = $("out-diode-note");
       if (!cfg.diodes) {
         diode.textContent = "Not fitted";
         diodeNote.textContent = "Tick the box above to fit a bypass diode across every cell.";
-      } else if (s.conducting) {
+      } else if (d.cells.length === 1) {
         diode.textContent = "Conducting";
-        diodeNote.textContent = "The diode across the shaded cell is carrying " + amps(s.iDiode) + " around it.";
+        diodeNote.textContent = "The diode across cell " + (d.cells[0].index + 1) + " of string " + (d.cells[0].string + 1) +
+          " is carrying " + amps(d.cells[0].iDiode) + " around it.";
+      } else if (d.cells.length > 1) {
+        diode.textContent = "Conducting";
+        diodeNote.textContent = d.cells.length + " diodes are conducting, carrying " + amps(d.current) + " around their cells in total.";
       } else {
         diode.textContent = "Not conducting";
         diodeNote.textContent = "The diode only switches on once a cell's reverse voltage reaches " + V_DIODE + " V.";
@@ -309,17 +357,28 @@ if (typeof document !== "undefined") {
     // ----- "What is happening" -----
     function explain(res) {
       var cfg = res.config;
-      var s = res.shadedCell;
-      var where = "cell " + (cfg.shadedIndex + 1) + " of string " + (cfg.shadedString + 1);
+      var s = res.worstShaded;
+      var n = res.shadedCells.length;
+      var names = res.shadedCells.map(function (c) { return "cell " + (c.index + 1) + " of string " + (c.string + 1); });
+      var list = names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0];
       var lines = [];
 
-      if (cfg.shading === 0) {
+      if (n === 0) {
+        lines.push("No cell is shaded, so every cell works at its best point (" + V_RATED + " V, " + P_RATED +
+          " W). Press up to " + MAX_SHADED + " cells in the circuit to shade them, then use the shading slider.");
+      } else if (cfg.shading === 0) {
         lines.push("No light is blocked, so every cell works at its best point (" + V_RATED + " V, " + P_RATED +
-          " W). Voltages add up along each string, and currents add up across the strings. Use the shading slider to block some light from " + where + ".");
+          " W). Voltages add up along each string, and currents add up across the strings. Use the shading slider to block some light from " + list + ".");
       } else {
-        var shadedText = "The shaded " + where + " can now make only " + amps(s.maxCurrent) + ", but its string is carrying " + amps(s.stringCurrent) + ". ";
+        var where = "cell " + (s.index + 1) + " of string " + (s.string + 1);
+        if (n > 1) {
+          lines.push(n + " cells are shaded (" + list + "), each blocking " + Math.round(cfg.shading * 100) + "% of the light.");
+        }
+        var lead = n > 1 ? "The one most affected is " + where + ". It" : "The shaded " + where;
+        var conj = s.v >= 0 ? "and" : "but";
+        var shadedText = lead + " can now make only " + amps(s.maxCurrent) + ", " + conj + " its string is carrying " + amps(s.stringCurrent) + ". ";
         if (s.v >= 0) {
-          lines.push(shadedText.replace("but its string is carrying", "and its string is carrying") +
+          lines.push(shadedText +
             "That is no more than the cell can make, so it is not in reverse bias at this operating point. Try Short circuit to see the worst case.");
         } else if (cfg.diodes && s.conducting) {
           lines.push(shadedText + "The bypass diode across it is conducting and carries " + amps(s.iDiode) +
@@ -499,6 +558,6 @@ if (typeof document !== "undefined") {
 if (typeof module !== "undefined") {
   module.exports = {
     analyse: analyse, sweep: sweep, details: details, cellVoltage: cellVoltage, cellCurrent: cellCurrent,
-    stringVoltage: stringVoltage, constants: { V_RATED: V_RATED, P_RATED: P_RATED, I_RATED: I_RATED, V_OC: V_OC, I_SC: I_SC, R_REV: R_REV, V_DIODE: V_DIODE, WARM_AT: WARM_AT, DANGER_AT: DANGER_AT }
+    stringVoltage: stringVoltage, constants: { MAX_SHADED: MAX_SHADED, V_RATED: V_RATED, P_RATED: P_RATED, I_RATED: I_RATED, V_OC: V_OC, I_SC: I_SC, R_REV: R_REV, V_DIODE: V_DIODE, WARM_AT: WARM_AT, DANGER_AT: DANGER_AT }
   };
 }

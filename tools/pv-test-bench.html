@@ -51,9 +51,9 @@
           </div>
 
           <div class="field">
-            <label for="shading">Shading on the chosen cell: <output id="shading-out" for="shading">80%</output></label>
+            <label for="shading">Shading on the chosen cells: <output id="shading-out" for="shading">80%</output></label>
             <input id="shading" type="range" min="0" max="100" step="5" value="80">
-            <p class="hint">How much light is blocked. Press a cell in the circuit to choose which one.</p>
+            <p class="hint">How much light is blocked. Press up to 3 cells in the circuit to choose which ones.</p>
           </div>
 
           <div class="field">
@@ -79,8 +79,9 @@
 
       <section class="panel area-circuit" aria-labelledby="circuit-heading">
         <h2 id="circuit-heading">The circuit</h2>
-        <p class="muted">Each row is one string, wired in series from left to right. Press a cell to shade it. The number on each cell is the voltage across it.</p>
+        <p class="muted">Each row is one string, wired in series from left to right. Press a cell to shade it, and press it again to unshade it. Up to 3 cells can be shaded; pressing a fourth replaces the oldest. The number on each cell is the voltage across it.</p>
         <div id="circuit" class="circuit" role="group" aria-label="Solar cells: one row per string"></div>
+        <p id="shade-count" class="hint" aria-live="polite"></p>
       </section>
 
       <section class="panel area-readings" aria-live="polite" aria-labelledby="readouts-heading">
