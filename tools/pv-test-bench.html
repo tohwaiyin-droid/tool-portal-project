@@ -14,93 +14,115 @@
     <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false">Switch to dark theme</button>
   </header>
 
-  <main>
+  <main class="wide">
     <a class="back-link" href="../index.html">&larr; Back to all tools</a>
     <h1>Series/Parallel &amp; Bypass Diode Test Bench</h1>
     <p class="muted">Wire small solar cells in series and in parallel, shade one cell, and watch what happens to the voltages, the heat in the shaded cell, and the bypass diode. Every healthy cell here is rated 0.5 V and 0.5 W (that is 1 A).</p>
 
-    <form id="bench-form" class="tool-form" novalidate>
-      <div class="field">
-        <label for="series">Cells in series (in each string)</label>
-        <select id="series">
-          <option value="1">1</option>
-          <option value="2">2</option>
-          <option value="3" selected>3</option>
-          <option value="4">4</option>
-          <option value="5">5</option>
-          <option value="6">6</option>
-        </select>
-        <p class="hint">Series means cells joined end to end in one line. The same current flows through all of them and their voltages add up.</p>
-      </div>
+    <!-- Dashboard: controls on the left, readings in the middle, circuit above the I-V graph on the right.
+         On narrower screens the panels stack (see the .dashboard rules in css/styles.css). -->
+    <div class="dashboard">
 
-      <div class="field">
-        <label for="parallel">Strings in parallel</label>
-        <select id="parallel">
-          <option value="1">1</option>
-          <option value="2" selected>2</option>
-          <option value="3">3</option>
-          <option value="4">4</option>
-        </select>
-        <p class="hint">Parallel means several strings joined side by side. They share the same voltage and their currents add up.</p>
-      </div>
+      <section class="panel area-controls" aria-labelledby="controls-heading">
+        <h2 id="controls-heading">Controls</h2>
+        <form id="bench-form" class="tool-form" novalidate>
+          <div class="field">
+            <label for="series">Cells in series (in each string)</label>
+            <select id="series">
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3" selected>3</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+              <option value="6">6</option>
+            </select>
+            <p class="hint">Cells joined end to end. Their voltages add up.</p>
+          </div>
 
-      <div class="field">
-        <label for="shading">Shading on the chosen cell: <output id="shading-out" for="shading">80%</output></label>
-        <input id="shading" type="range" min="0" max="100" step="5" value="80">
-        <p class="hint">How much light is blocked. 0% is full sun and 100% is almost dark. Choose which cell is shaded by pressing it in the circuit below.</p>
-      </div>
+          <div class="field">
+            <label for="parallel">Strings in parallel</label>
+            <select id="parallel">
+              <option value="1">1</option>
+              <option value="2" selected>2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+            </select>
+            <p class="hint">Strings joined side by side. Their currents add up.</p>
+          </div>
 
-      <div class="field">
-        <label class="check"><input id="diodes" type="checkbox"> Fit a bypass diode across every cell</label>
-        <p class="hint">A bypass diode is a one-way valve wired across a cell. It stays off until the cell is pushed backwards, then it lets the current go around the cell. (Real modules share one diode across 18 to 24 cells; one per cell keeps this bench simple.)</p>
-      </div>
+          <div class="field">
+            <label for="shading">Shading on the chosen cell: <output id="shading-out" for="shading">80%</output></label>
+            <input id="shading" type="range" min="0" max="100" step="5" value="80">
+            <p class="hint">How much light is blocked. Press a cell in the circuit to choose which one.</p>
+          </div>
 
-      <div class="field">
-        <label for="op-mode">Operating point (how the array is loaded)</label>
-        <select id="op-mode">
-          <option value="mpp" selected>Maximum power</option>
-          <option value="sc">Short circuit</option>
-          <option value="oc">Open circuit</option>
-          <option value="custom">Custom (use the slider)</option>
-        </select>
-        <p class="hint">Maximum power: the best use of the array. Short circuit: the output wires are joined, which is the worst case for hotspots. Open circuit: nothing is connected, so no current flows.</p>
-        <label for="op-slider" class="inline-label">Array voltage, from 0 (short circuit) to open circuit</label>
-        <input id="op-slider" type="range" min="0" max="100" step="1" value="50">
-        <p class="hint" id="op-out"></p>
-      </div>
-    </form>
+          <div class="field">
+            <label class="check"><input id="diodes" type="checkbox"> Fit a bypass diode across every cell</label>
+            <p class="hint">A one-way valve that lets current go around a cell.</p>
+          </div>
 
-    <section class="bench-section" aria-labelledby="circuit-heading">
-      <h2 id="circuit-heading">The circuit</h2>
-      <p class="muted">Each row is one string, wired in series from left to right. All the strings join at the same two output wires (parallel). Press a cell to shade it. The number on each cell is the voltage across it.</p>
-      <div id="circuit" class="circuit" role="group" aria-label="Solar cells: one row per string"></div>
-    </section>
+          <div class="field">
+            <label for="op-mode">Operating point (how the array is loaded)</label>
+            <select id="op-mode">
+              <option value="mpp" selected>Maximum power</option>
+              <option value="sc">Short circuit</option>
+              <option value="oc">Open circuit</option>
+              <option value="custom">Custom (use the slider)</option>
+            </select>
+            <p class="hint">Short circuit is the worst case for hotspots.</p>
+            <label for="op-slider" class="inline-label">Array voltage, from 0 (short circuit) to open circuit</label>
+            <input id="op-slider" type="range" min="0" max="100" step="1" value="50">
+            <p class="hint" id="op-out"></p>
+          </div>
+        </form>
+      </section>
 
-    <section class="results" aria-live="polite" aria-labelledby="readouts-heading">
-      <h2 id="readouts-heading">Readings</h2>
-      <p id="hotspot-warning" class="message"></p>
-      <dl class="results-list">
-        <div><dt>Array voltage</dt><dd id="out-v"></dd><dd class="muted">Voltage across the two output wires.</dd></div>
-        <div><dt>Array current</dt><dd id="out-i"></dd><dd class="muted">Current leaving the array: the string currents added together.</dd></div>
-        <div><dt>Array power</dt><dd id="out-p"></dd><dd class="muted">Voltage times current at this operating point.</dd></div>
-        <div><dt>Best power available</dt><dd id="out-best"></dd><dd class="muted">The most power the array can give with the shading, compared with no shading.</dd></div>
-        <div><dt>Power lost to shading</dt><dd id="out-lost"></dd><dd class="muted">Share of the best power that the shading takes away.</dd></div>
-        <div><dt>Hotspot check</dt><dd id="out-hot"></dd><dd id="out-hot-note" class="muted"></dd></div>
-        <div><dt>Bypass diode</dt><dd id="out-diode"></dd><dd id="out-diode-note" class="muted"></dd></div>
-      </dl>
-    </section>
+      <section class="panel area-circuit" aria-labelledby="circuit-heading">
+        <h2 id="circuit-heading">The circuit</h2>
+        <p class="muted">Each row is one string, wired in series from left to right. Press a cell to shade it. The number on each cell is the voltage across it.</p>
+        <div id="circuit" class="circuit" role="group" aria-label="Solar cells: one row per string"></div>
+      </section>
 
-    <section class="bench-section" aria-labelledby="graph-heading">
-      <h2 id="graph-heading">Current against voltage (I-V curve)</h2>
-      <div class="graph-box"><canvas id="iv-graph" role="img" aria-label="Graph of array current against array voltage"></canvas></div>
-      <p id="graph-summary" class="hint"></p>
-    </section>
+      <section class="panel area-readings" aria-live="polite" aria-labelledby="readouts-heading">
+        <h2 id="readouts-heading">Readings</h2>
+        <p id="hotspot-warning" class="message"></p>
+        <dl class="results-list">
+          <div><dt>Array voltage</dt><dd id="out-v"></dd><dd class="muted">Voltage across the two output wires.</dd></div>
+          <div><dt>Array current</dt><dd id="out-i"></dd><dd class="muted">Current leaving the array: the string currents added together.</dd></div>
+          <div><dt>Array power</dt><dd id="out-p"></dd><dd class="muted">Voltage times current at this operating point.</dd></div>
+          <div><dt>Best power available</dt><dd id="out-best"></dd><dd class="muted">The most power the array can give with the shading, compared with no shading.</dd></div>
+          <div><dt>Power lost to shading</dt><dd id="out-lost"></dd><dd class="muted">Share of the best power that the shading takes away.</dd></div>
+          <div><dt>Hotspot check</dt><dd id="out-hot"></dd><dd id="out-hot-note" class="muted"></dd></div>
+          <div><dt>Bypass diode</dt><dd id="out-diode"></dd><dd id="out-diode-note" class="muted"></dd></div>
+        </dl>
+      </section>
 
-    <section class="working" aria-labelledby="happening-heading">
+      <section class="panel area-graph" aria-labelledby="graph-heading">
+        <h2 id="graph-heading">I-V curve</h2>
+        <p class="muted">Current against voltage for the whole array.</p>
+        <div class="graph-box"><canvas id="iv-graph" role="img" aria-label="Graph of array current against array voltage"></canvas></div>
+        <p id="graph-summary" class="hint"></p>
+      </section>
+
+    </div>
+
+    <section class="panel explain" aria-labelledby="happening-heading">
       <h2 id="happening-heading">What is happening</h2>
       <p class="muted">Reverse bias means the voltage across a cell is the wrong way round, so the cell uses up power as heat instead of making it.</p>
       <div id="happening-text"></div>
     </section>
+
+    <details class="model-note">
+      <summary>Words used here</summary>
+      <ul>
+        <li><strong>Series:</strong> cells joined end to end in one line (a string). The same current flows through all of them, and their voltages add up.</li>
+        <li><strong>Parallel:</strong> several strings joined side by side. They share the same voltage, and their currents add up.</li>
+        <li><strong>Reverse bias:</strong> the voltage across a cell is the wrong way round, so the cell uses up power as heat instead of making it.</li>
+        <li><strong>Hotspot:</strong> a shaded cell that is forced into reverse bias and gets hot.</li>
+        <li><strong>Bypass diode:</strong> a one-way valve wired across a cell. It stays off until the cell is pushed backwards, then it lets the current go around the cell. Real modules share one diode across 18 to 24 cells; one per cell keeps this bench simple.</li>
+        <li><strong>Operating point:</strong> how the array is loaded. Maximum power is the best use of the array. Short circuit joins the output wires, which is the worst case for hotspots. Open circuit connects nothing, so no current flows.</li>
+      </ul>
+    </details>
 
     <details class="model-note">
       <summary>How the model works</summary>

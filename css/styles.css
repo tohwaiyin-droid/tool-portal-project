@@ -191,16 +191,65 @@ a:focus-visible {
 
 .field input[type="range"] { padding: 0; }
 
-.bench-section { margin-top: 1.5rem; }
-.bench-section h2 { font-size: 1.1rem; margin-bottom: 0.25rem; }
+/* ---- Dashboard layout (test bench) ----
+   Phone: one column, panels stacked in the order controls, circuit, readings, graph.
+   Tablet: controls and readings side by side, then circuit and graph full width.
+   Desktop: controls | readings (tall) | circuit above the graph. */
+main.wide { max-width: 90rem; }
 
-.circuit {
-  margin-top: 0.75rem;
-  padding: 0.75rem;
-  overflow-x: auto; /* only this box scrolls sideways on a narrow screen, never the page */
+.dashboard {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "controls"
+    "circuit"
+    "readings"
+    "graph";
+}
+
+.panel {
+  min-width: 0; /* lets a panel shrink instead of pushing the page wider */
+  padding: 1rem;
   background: var(--card-bg);
   border: 1px solid var(--border);
   border-radius: 8px;
+}
+.panel h2 { margin: 0 0 0.5rem; font-size: 1.1rem; }
+.panel > p.muted { margin-top: 0; }
+.panel .tool-form { margin-top: 0; }
+
+.area-controls { grid-area: controls; }
+.area-circuit { grid-area: circuit; }
+.area-readings { grid-area: readings; }
+.area-graph { grid-area: graph; }
+
+.explain { margin-top: 1rem; }
+
+@media (min-width: 700px) {
+  .dashboard {
+    grid-template-columns: minmax(16rem, 20rem) minmax(0, 1fr);
+    grid-template-areas:
+      "controls readings"
+      "circuit circuit"
+      "graph graph";
+  }
+}
+
+@media (min-width: 1100px) {
+  .dashboard {
+    grid-template-columns: 18rem minmax(16rem, 1fr) minmax(0, 1.7fr);
+    grid-template-areas:
+      "controls readings circuit"
+      "controls readings graph";
+  }
+}
+
+.circuit {
+  margin-top: 0.75rem;
+  padding-bottom: 0.25rem;
+  overflow-x: auto; /* only this box scrolls sideways on a narrow screen, never the page */
 }
 
 .string-row {
@@ -212,14 +261,14 @@ a:focus-visible {
 .string-row:last-child { margin-bottom: 0; }
 
 .string-label {
-  flex: 0 0 4.5rem;
+  flex: 0 0 4rem;
   align-self: center;
   font-size: 0.85rem;
   color: var(--muted);
 }
 
 .cell {
-  flex: 0 0 5rem;
+  flex: 0 0 4.25rem;
   display: flex;
   flex-direction: column;
   align-items: center;

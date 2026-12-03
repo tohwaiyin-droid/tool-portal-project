@@ -478,6 +478,17 @@ if (typeof document !== "undefined") {
 
     // Redraw the graph when the window changes size or the theme is switched.
     window.addEventListener("resize", function () { if (last) drawGraph(last); });
+    // The graph's panel can change width when the dashboard layout switches, so watch its width too.
+    if (window.ResizeObserver) {
+      var graphWidth = 0;
+      new ResizeObserver(function (entries) {
+        var width = Math.round(entries[0].contentRect.width);
+        if (width !== graphWidth) {
+          graphWidth = width;
+          if (last) drawGraph(last);
+        }
+      }).observe($("iv-graph").parentElement);
+    }
     new MutationObserver(function () { if (last) drawGraph(last); })
       .observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 

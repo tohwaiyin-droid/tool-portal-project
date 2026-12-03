@@ -35,6 +35,7 @@ A portal where students try small web tools about solar power systems.
    - [x] First real tool: the **system sizing calculator** (daily electricity use and sun hours in; number of panels, array size and battery size out), with the working shown and example climates for sun hours. It replaced the placeholder: the homepage card opens `tools/solar-sizing.html`.
 2. **Phase 2: more tools.** Add further solar tools one at a time.
    - [x] **Series/Parallel & Bypass Diode Test Bench**: choose cells in series and strings in parallel, shade one cell, and see voltages, the hotspot rating, bypass diode status and an I-V graph. A simplified teaching model where every cell is 0.5 V and 0.5 W (1 A).
+   - [x] **Dashboard layout** for the test bench, following the sketch: controls on the left, a tall Readings panel in the middle, and The circuit above the I-V curve on the right. Below it sit "What is happening" and two collapsible notes ("Words used here", "How the model works"). It stacks on narrower screens: tablet = controls and readings side by side, then circuit, then graph; phone = one column (controls, circuit, readings, graph). Later tools may reuse this pattern (`.dashboard` and `.panel` in `css/styles.css`).
    - [ ] Further ideas, not chosen yet: panel output estimator, payback and savings, battery runtime.
 3. **Phase 3: polish.** Improvements based on use, such as tool search and short "how it works" notes. To be decided later.
 
